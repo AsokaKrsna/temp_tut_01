@@ -4,7 +4,7 @@ Test script for the Team Formation System
 
 import os
 import sys
-from team_formation import TeamFormation
+from tut_01 import TeamFormation
 from create_sample_data import create_sample_data
 
 def test_team_formation():
@@ -127,3 +127,4 @@ if __name__ == "__main__":
             print("\nTo clean up test files, run: python test_system.py --cleanup")
         else:
             sys.exit(1)
+            

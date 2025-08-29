@@ -35,9 +35,9 @@ A Python application to create teams from student data based on different strate
 
 ### Basic Usage Examples
 
-#### Interactive Mode
+#### Interactive Mode  (NO UI)
 ```powershell
-python team_formation.py
+python tut_01.py
 ```
 Then follow the menu prompts for a user-friendly experience.
 
@@ -45,17 +45,24 @@ Then follow the menu prompts for a user-friendly experience.
 
 ```powershell
 # Create uniform teams of size 4
-python team_formation.py --file students.xlsx --mode uniform --size 4
+python tut_01.py --file students.xlsx --mode uniform --size 4
 
 # Create branch-wise teams of size 3  
-python team_formation.py --file students.xlsx --mode branch --size 3
+python tut_01.py --file students.xlsx --mode branch --size 3
 
 # Create both types + export branch data
-python team_formation.py --file students.xlsx --mode all --size 5
+python tut_01.py --file students.xlsx --mode all --size 5
 
 # Export branch data only
-python team_formation.py --file students.xlsx --export-branches
+python tut_01.py --file students.xlsx --export-branches
 ```
+
+### UI Mode
+After checking you are meeting the requirements you can run the project in UI mode uisng streamlit
+```
+streamlit run streamlit_wrapper.py
+```
+
 
 ### Expected Input Format
 
@@ -90,7 +97,7 @@ Roll        Name         Email
 
 ```
 DAA_TUT/
-├── team_formation.py      # Main application
+├── tut_01.py      # Main application
 ├── requirements.txt       # Dependencies  
 ├── README.md             # This documentation
 ├── approach.md           # Technical details & algorithms
@@ -109,7 +116,7 @@ DAA_TUT/
 Run the script without arguments to enter interactive mode:
 
 ```bash
-python team_formation.py
+python tut_01.py
 ```
 
 You'll be presented with a menu to choose from:
@@ -125,16 +132,16 @@ You can also run the script with command-line arguments:
 
 ```bash
 # Create uniform teams
-python team_formation.py --file students.xlsx --mode uniform --size 4
+python tut_01.py --file students.xlsx --mode uniform --size 4
 
 # Create branch-wise teams
-python team_formation.py --file students.xlsx --mode branch --size 3
+python tut_01.py --file students.xlsx --mode branch --size 3
 
 # Create all team types
-python team_formation.py --file students.xlsx --mode all --size 5
+python tut_01.py --file students.xlsx --mode all --size 5
 
 # Export branch data only
-python team_formation.py --file students.xlsx --export-branches
+python tut_01.py --file students.xlsx --export-branches
 ```
 
 ### Command Line Arguments
@@ -219,6 +226,7 @@ The application handles various error conditions:
 - Python 3.8+
 - pandas 2.0.0+
 - openpyxl 3.1.0+
+- streamlit 1.49.0+ (To use browser based UI unless not required.)
 
 ## Additional Resources
 
@@ -240,6 +248,9 @@ The application handles various error conditions:
 - Check the console output for detailed error messages
 - Use the test system to verify your setup: `python test_system.py`
 - Review the sample data format in `sample_students.xlsx`
+
+## UI-UX enhancement
+The project now use a streamlit wrapper which wraps the code of tut_01.py and provide and browser based user interface for better and easy experience.
 
 ## License
 

@@ -355,8 +355,6 @@ Note: Exact line numbers can shift with edits; search by function name if they d
 | **User Experience** | Basic output | Rich statistics |
 
 
-
-
 ## Conclusion
 The optimized solution addresses all core challenges:
 
