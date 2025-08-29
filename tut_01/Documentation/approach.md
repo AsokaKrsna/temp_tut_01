@@ -345,14 +345,7 @@ Note: Exact line numbers can shift with edits; search by function name if they d
 
 ### Algorithm Performance
 
-| Aspect | Brute Force | Optimized Solution |
-|--------|-------------|-------------------|
-| **Uniform Teams** | Random distribution | Round-robin guarantee |
-| **Branch-wise Balance** | [3,3,3,1] pattern | [3,3,2,2] balanced |
-| **Time Complexity** | O(n) | O(n) |
-| **Branch Diversity** | No guarantee | Maximized |
-| **Team Balance** | Poor (high variance) | Good (low variance) |
-| **User Experience** | Basic output | Rich statistics |
+This section is shifted to Time_and_space.md kindly refer to the documentation.
 
 
 ## Conclusion

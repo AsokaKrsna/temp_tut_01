@@ -52,76 +52,192 @@ class TeamFormation:
             print(f"Error loading student data: {e}")
             raise
     
-    def create_branch_wise_teams(self, team_size: int) -> Dict[str, List[pd.DataFrame]]:
+    def create_branch_wise_teams(self, team_size: int = None, num_teams: int = None) -> Dict[str, List[pd.DataFrame]]:
         """
         Create teams within each branch.
         
         Args:
-            team_size (int): Target size for each team
+            team_size (int, optional): Target size for each team
+            num_teams (int, optional): Total number of teams to create across all branches
             
         Returns:
             Dict[str, List[pd.DataFrame]]: Teams organized by branch
         """
         branch_teams = {}
         
-        for branch, students in self.branch_data.items():
-            print(f"\nCreating teams for branch {branch} ({len(students)} students):")
+        if team_size is None and num_teams is None:
+            raise ValueError("Either team_size or num_teams must be provided")
+        
+        # Count non-empty branches for validation
+        active_branches = sum(1 for branch, students in self.branch_data.items() if len(students) > 0)
+        
+        # If using number of teams, validate it's not less than number of branches
+        if num_teams is not None and num_teams < active_branches:
+            raise ValueError(f"Number of teams ({num_teams}) cannot be less than number of branches ({active_branches})")
+        
+        # When using num_teams, we need to allocate teams to branches proportionally
+        if num_teams is not None:
+            # Calculate total students across all branches
+            total_students_all_branches = sum(len(students) for students in self.branch_data.values())
+            print(f"\nCreating a total of {num_teams} teams across all branches:")
             
-            if len(students) == 0:
-                print(f"  No students in branch {branch}")
-                continue
+            # Calculate how many teams should go to each branch based on proportion of students
+            branch_team_allocation = {}
+            remaining_teams = num_teams
             
-            # Calculate number of teams needed
-            num_teams = math.ceil(len(students) / team_size)
-            teams = []
+            for branch, students in self.branch_data.items():
+                if len(students) == 0:
+                    branch_team_allocation[branch] = 0
+                    continue
+                    
+                # Ensure each non-empty branch gets at least one team
+                branch_team_allocation[branch] = 1
+                remaining_teams -= 1
             
-            # If we have enough students for multiple teams, balance the last few teams
-            if num_teams > 1:
-                # Calculate how to distribute students to balance team sizes
-                total_students = len(students)
-                base_team_size = total_students // num_teams
-                extra_students = total_students % num_teams
+            # Allocate remaining teams proportionally
+            if remaining_teams > 0 and total_students_all_branches > 0:
+                for branch, students in sorted(self.branch_data.items(), 
+                                            key=lambda x: len(x[1]), reverse=True):
+                    if len(students) == 0:
+                        continue
+                        
+                    # Calculate proportional allocation (rounded)
+                    prop_teams = round(remaining_teams * (len(students) / total_students_all_branches))
+                    # Ensure we don't allocate more than remaining teams
+                    prop_teams = min(prop_teams, remaining_teams)
+                    # Update allocation and remaining count
+                    branch_team_allocation[branch] += prop_teams
+                    remaining_teams -= prop_teams
+                    
+                    if remaining_teams <= 0:
+                        break
+                        
+            # If we still have teams left, assign them to branches with most students
+            if remaining_teams > 0:
+                for branch, students in sorted(self.branch_data.items(), 
+                                            key=lambda x: len(x[1]), reverse=True):
+                    if len(students) == 0:
+                        continue
+                        
+                    branch_team_allocation[branch] += 1
+                    remaining_teams -= 1
+                    
+                    if remaining_teams <= 0:
+                        break
+            
+            # Now create teams based on allocation
+            for branch, students in self.branch_data.items():
+                print(f"\nCreating teams for branch {branch} ({len(students)} students):")
                 
-                start_idx = 0
-                for i in range(num_teams):
-                    # Some teams get one extra student to distribute remainder
-                    current_team_size = base_team_size + (1 if i < extra_students else 0)
-                    end_idx = start_idx + current_team_size
+                if len(students) == 0:
+                    print(f"  No students in branch {branch}")
+                    branch_teams[branch] = []
+                    continue
+                
+                teams_needed = branch_team_allocation[branch]
+                total_students = len(students)
+                
+                # Calculate team sizes for this branch
+                base_team_size = total_students // teams_needed if teams_needed > 0 else 0
+                extra_students = total_students % teams_needed if teams_needed > 0 else 0
+                
+                print(f"  Allocated {teams_needed} teams with ~{base_team_size}-{base_team_size+1} students each")
+                
+                teams = []
+                
+                # Create teams for this branch
+                if teams_needed > 0:
+                    start_idx = 0
+                    for i in range(teams_needed):
+                        # Some teams get one extra student to distribute remainder
+                        current_team_size = base_team_size + (1 if i < extra_students else 0)
+                        end_idx = start_idx + current_team_size
+                        
+                        team = students.iloc[start_idx:end_idx].copy()
+                        team['Team'] = f"{branch}_Team_{i+1}"
+                        teams.append(team)
+                        
+                        print(f"  Team {i+1}: {len(team)} students")
+                        start_idx = end_idx
+                
+                branch_teams[branch] = teams
+                
+        else:
+            # Original logic when using team_size
+            for branch, students in self.branch_data.items():
+                print(f"\nCreating teams for branch {branch} ({len(students)} students):")
+                
+                if len(students) == 0:
+                    print(f"  No students in branch {branch}")
+                    branch_teams[branch] = []
+                    continue
                     
-                    team = students.iloc[start_idx:end_idx].copy()
-                    team['Team'] = f"{branch}_Team_{i+1}"
+                # Calculate number of teams needed based on team size
+                total_students = len(students)
+                teams_needed = math.ceil(total_students / team_size)
+                base_team_size = total_students // teams_needed
+                extra_students = total_students % teams_needed
+                
+                print(f"  Target: {teams_needed} teams with ~{team_size} students each")
+                
+                teams = []
+                
+                # If we have enough students for multiple teams, balance the last few teams
+                if teams_needed > 1:
+                    start_idx = 0
+                    for i in range(teams_needed):
+                        # Some teams get one extra student to distribute remainder
+                        current_team_size = base_team_size + (1 if i < extra_students else 0)
+                        end_idx = start_idx + current_team_size
+                        
+                        team = students.iloc[start_idx:end_idx].copy()
+                        team['Team'] = f"{branch}_Team_{i+1}"
+                        teams.append(team)
+                        
+                        print(f"  Team {i+1}: {len(team)} students")
+                        start_idx = end_idx
+                else:
+                    # Only one team for this branch
+                    team = students.copy()
+                    team['Team'] = f"{branch}_Team_1"
                     teams.append(team)
-                    
-                    print(f"  Team {i+1}: {len(team)} students")
-                    start_idx = end_idx
-            else:
-                # Only one team for this branch
-                team = students.copy()
-                team['Team'] = f"{branch}_Team_1"
-                teams.append(team)
-                print(f"  Team 1: {len(team)} students")
-            
-            branch_teams[branch] = teams
+                    print(f"  Team 1: {len(team)} students")
+                
+                branch_teams[branch] = teams
+        
+        # Print summary of teams
+        total_teams_created = sum(len(teams) for teams in branch_teams.values())
+        print(f"\nTotal teams created: {total_teams_created}")
         
         return branch_teams
     
-    def create_uniform_teams(self, team_size: int) -> List[pd.DataFrame]:
+    def create_uniform_teams(self, team_size: int = None, num_teams: int = None) -> List[pd.DataFrame]:
         """
         Create teams with students from all branches uniformly distributed.
         
         Args:
-            team_size (int): Target size for each team
+            team_size (int, optional): Target size for each team
+            num_teams (int, optional): Number of teams to create
             
         Returns:
             List[pd.DataFrame]: List of teams with mixed branch students
         """
-        print(f"\nCreating uniform teams with target size {team_size}:")
-        
+        if team_size is None and num_teams is None:
+            raise ValueError("Either team_size or num_teams must be provided")
+            
         # Get all students
         all_students = self.students_df.copy()
         total_students = len(all_students)
-        num_teams = math.ceil(total_students / team_size)
         
+        # Calculate team size or number of teams based on inputs
+        if num_teams is not None:
+            num_teams = min(num_teams, total_students)  # Can't have more teams than students
+            team_size = math.ceil(total_students / num_teams)
+            print(f"\nCreating {num_teams} uniform teams with ~{team_size} students each:")
+        else:
+            num_teams = math.ceil(total_students / team_size)
+            print(f"\nCreating uniform teams with target size {team_size}:")
+            
         print(f"Total students: {total_students}")
         print(f"Number of teams: {num_teams}")
         
@@ -265,9 +381,31 @@ class TeamFormation:
                         branch_team_count = len(teams_data[branch])
                         stats_data.append([f"Branch {branch}:", f"{branch_team_count} teams"])
                     stats_data.append(["", ""])
+                
+                # Create branch distribution by team table
+                stats_data.append(["BRANCH DISTRIBUTION BY TEAM", ""])
+                
+                # Create a cross-tabulation of teams and branches
+                team_branch_cross = pd.crosstab(all_teams_df['Team'], all_teams_df['Branch'])
+                
+                # Convert to list format for stats_data
+                branch_columns = sorted(all_teams_df['Branch'].unique())
+                
+                # Create the table header
+                header = ["Team"] + [f"Branch {b}" for b in branch_columns]
+                stats_data.append(header)
+                
+                # Add data rows
+                for team in sorted(all_teams_df['Team'].unique()):
+                    row = [team]
+                    for branch in branch_columns:
+                        count = team_branch_cross.loc[team, branch] if branch in team_branch_cross.columns and team in team_branch_cross.index else 0
+                        row.append(count)
+                    stats_data.append(row)
+                stats_data.append(["", ""])
 
                 # Convert stats to DataFrame
-                stats_df = pd.DataFrame(stats_data, columns=["Metric", "Value"])
+                stats_df = pd.DataFrame(stats_data)
 
                 # Write statistics first
                 stats_df.to_excel(writer, sheet_name="All Teams", index=False, startrow=0)
@@ -327,21 +465,38 @@ class TeamFormation:
                 break
             
             if choice in ['1', '2', '4']:
-                try:
-                    team_size = int(input("Enter team size: "))
-                    if team_size <= 0:
-                        print("Team size must be positive!")
+                team_method = input("Would you like to specify (1) team size or (2) number of teams? Enter 1 or 2: ").strip()
+                
+                if team_method == '1':
+                    try:
+                        team_size = int(input("Enter team size: "))
+                        if team_size <= 0:
+                            print("Team size must be positive!")
+                            continue
+                        num_teams = None
+                    except ValueError:
+                        print("Please enter a valid number!")
                         continue
-                except ValueError:
-                    print("Please enter a valid number!")
+                elif team_method == '2':
+                    try:
+                        num_teams = int(input("Enter number of teams: "))
+                        if num_teams <= 0:
+                            print("Number of teams must be positive!")
+                            continue
+                        team_size = None
+                    except ValueError:
+                        print("Please enter a valid number!")
+                        continue
+                else:
+                    print("Invalid choice! Please try again.")
                     continue
             
             if choice == '1':
-                teams = self.create_uniform_teams(team_size)
+                teams = self.create_uniform_teams(team_size=team_size, num_teams=num_teams)
                 self.save_teams_to_excel(teams, "uniform_teams.xlsx")
             
             elif choice == '2':
-                teams = self.create_branch_wise_teams(team_size)
+                teams = self.create_branch_wise_teams(team_size=team_size, num_teams=num_teams)
                 self.save_teams_to_excel(teams, "branch_wise_teams.xlsx")
             
             elif choice == '3':
@@ -349,8 +504,8 @@ class TeamFormation:
             
             elif choice == '4':
                 # Create all types
-                uniform_teams = self.create_uniform_teams(team_size)
-                branch_teams = self.create_branch_wise_teams(team_size)
+                uniform_teams = self.create_uniform_teams(team_size=team_size, num_teams=num_teams)
+                branch_teams = self.create_branch_wise_teams(team_size=team_size, num_teams=num_teams)
                 
                 self.save_teams_to_excel(uniform_teams, "uniform_teams.xlsx")
                 self.save_teams_to_excel(branch_teams, "branch_wise_teams.xlsx")
@@ -369,6 +524,7 @@ def main():
     parser.add_argument('--mode', '-m', type=str, choices=['uniform', 'branch', 'all'], 
                         help='Team formation mode')
     parser.add_argument('--size', '-s', type=int, help='Team size')
+    parser.add_argument('--num-teams', '-n', type=int, help='Number of teams to create')
     parser.add_argument('--export-branches', action='store_true', 
                         help='Export branch-wise student data')
     
@@ -384,21 +540,26 @@ def main():
         print(f"Error: File '{file_path}' not found!")
         return
     
+    # Ensure size and num_teams aren't both specified
+    if args.size and args.num_teams:
+        print("Error: Cannot specify both team size and number of teams!")
+        return
+        
     try:
         # Initialize team formation system
         tf = TeamFormation(file_path)
         
         # If command line arguments provided, use them
-        if args.mode and args.size:
+        if args.mode and (args.size or args.num_teams):
             if args.mode == 'uniform':
-                teams = tf.create_uniform_teams(args.size)
+                teams = tf.create_uniform_teams(team_size=args.size, num_teams=args.num_teams)
                 tf.save_teams_to_excel(teams, "uniform_teams.xlsx")
             elif args.mode == 'branch':
-                teams = tf.create_branch_wise_teams(args.size)
+                teams = tf.create_branch_wise_teams(team_size=args.size, num_teams=args.num_teams)
                 tf.save_teams_to_excel(teams, "branch_wise_teams.xlsx")
             elif args.mode == 'all':
-                uniform_teams = tf.create_uniform_teams(args.size)
-                branch_teams = tf.create_branch_wise_teams(args.size)
+                uniform_teams = tf.create_uniform_teams(team_size=args.size, num_teams=args.num_teams)
+                branch_teams = tf.create_branch_wise_teams(team_size=args.size, num_teams=args.num_teams)
                 tf.save_teams_to_excel(uniform_teams, "uniform_teams.xlsx")
                 tf.save_teams_to_excel(branch_teams, "branch_wise_teams.xlsx")
         
@@ -406,7 +567,7 @@ def main():
             tf.save_branch_data_to_excel()
         
         # If no command line arguments or incomplete, run interactive mode
-        if not (args.mode and args.size):
+        if not (args.mode and (args.size or args.num_teams)):
             tf.run_interactive_mode()
             
     except Exception as e:

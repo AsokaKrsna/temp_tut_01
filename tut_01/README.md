@@ -251,6 +251,11 @@ The application handles various error conditions:
 
 ## UI-UX enhancement
 The project now use a streamlit wrapper which wraps the code of tut_01.py and provide and browser based user interface for better and easy experience.
+Update: The UI is now in dark mode better for eyes. Also there is a statistic tab which represent the statistic from the excel sheet generated on real time (you need to download the excel sheet to get stats available - this is done to use less cache and ram memory). Enjoy the colors! 
+
+## Major update in team formation mode 
+Now there is an mode to form N number of teams. No need to count number of student just enter how many teams you need. We determine the number of studnets per team and generate the teams for you. 
+This mode basically calculate required team members per team to form N number of teams and rest of the implementation remains same thats why nothing is explicitly discussed about the mode.
 
 ## License
 
