@@ -259,4 +259,4 @@ This mode basically calculate required team members per team to form N number of
 
 ## License
 
-This project is currently closed sourced as part of academic requirement. 
+This project is open to contribution under MIT lisence
